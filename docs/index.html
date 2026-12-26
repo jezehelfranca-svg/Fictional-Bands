@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; frame-src https://suno.com; img-src 'self' https: data:; style-src 'self'; script-src 'self';">
+  <meta name="description" content="A catalog of invented bands and genre fusions, with a Suno listening hub for the ones that have been recorded.">
+  <meta name="color-scheme" content="dark">
+  <title>Fictional Bands — Suno Listening Showcase</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#listen">Skip to player</a>
+
+  <header class="site-header">
+    <a class="brand" href="#top">Fictional Bands</a>
+    <nav class="site-nav" aria-label="Sections">
+      <a href="#listen">Listen</a>
+      <a href="#explore">Explore</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero" aria-labelledby="hero-title">
+      <p class="eyebrow">Invented bands · Real recordings</p>
+      <h1 id="hero-title">Fictional Bands — Suno Listening Showcase</h1>
+      <p class="lede">Thousands of bands that never existed, each born from a genre fusion. The ones with Suno takes can be played right here.</p>
+
+      <ul class="stat-row" aria-label="Catalog statistics">
+        <li class="stat"><span class="stat-value" id="stat-total">–</span><span class="stat-label">Total Bands</span></li>
+        <li class="stat"><span class="stat-value" id="stat-playable">–</span><span class="stat-label">Playable on Suno</span></li>
+        <li class="stat"><span class="stat-value" id="stat-takes">–</span><span class="stat-label">Suno Takes</span></li>
+        <li class="stat"><span class="stat-value" id="stat-unrecorded">–</span><span class="stat-label">To Generate</span></li>
+      </ul>
+
+      <div class="featured" id="featured" hidden>
+        <p class="featured-kicker">Latest recording</p>
+        <h2 class="featured-name" id="featured-name"></h2>
+        <p class="featured-meta" id="featured-meta"></p>
+        <p class="featured-vibe" id="featured-vibe"></p>
+      </div>
+
+      <p class="hero-actions">
+        <a class="btn btn-solid" id="hero-cta" href="#listen">▶ Listen</a>
+        <a class="btn btn-ghost" href="#explore">Browse the catalog</a>
+      </p>
+      <noscript><p class="notice">This page needs JavaScript to load the catalog and the player.</p></noscript>
+    </section>
+
+    <section class="section" id="listen" aria-labelledby="listen-title">
+      <h2 class="section-title" id="listen-title">Listen</h2>
+
+      <p class="empty-state" id="player-empty">Pick a playable band from the catalog below to load its Suno takes.</p>
+
+      <div class="player" id="player-body" hidden>
+        <div class="player-head">
+          <h3 class="player-heading" id="player-heading" tabindex="-1"></h3>
+          <p class="player-sub" id="player-sub"></p>
+        </div>
+
+        <div class="suno-embed">
+          <iframe id="main-player-iframe" title="Suno player" width="760" height="240" allow="autoplay; encrypted-media; fullscreen" allowfullscreen loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+        </div>
+
+        <div class="take-row">
+          <div class="take-switcher" id="take-switcher" role="group" aria-label="Choose a take"></div>
+          <div class="open-links" id="open-links"></div>
+        </div>
+        <p class="helper">Private Suno clips need you to be signed in to suno.com for the inline player to work. If the player stays blank, use <strong>Open on Suno ↗</strong> to listen on Suno directly.</p>
+
+        <ul class="badge-row" id="player-badges" aria-label="Track details"></ul>
+
+        <div class="player-meta">
+          <h4 class="meta-label">Instruments</h4>
+          <ul class="chip-row" id="player-instruments"></ul>
+
+          <h4 class="meta-label">Vibe</h4>
+          <p class="player-vibe" id="player-vibe"></p>
+
+          <div class="style-head">
+            <h4 class="meta-label">Suno Style Prompt</h4>
+            <button class="btn btn-small" id="copy-style" type="button">Copy Style Prompt</button>
+            <span class="copy-status" id="copy-status" role="status" aria-live="polite"></span>
+          </div>
+          <p class="style-box" id="player-style"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="explore" aria-labelledby="explore-title">
+      <h2 class="section-title" id="explore-title">Catalog Explorer</h2>
+
+      <div class="toolbar">
+        <label class="search-wrap" for="search">
+          <span class="sr-only">Search bands</span>
+          <input id="search" class="search" type="search" placeholder="Search bands, genres, titles, vibes, ingredients…" autocomplete="off" spellcheck="false">
+        </label>
+        <div class="tabs" role="group" aria-label="Filter bands">
+          <button class="tab" id="tab-playable" type="button" data-tab="playable" aria-pressed="true">Playable on Suno</button>
+          <button class="tab" id="tab-unrecorded" type="button" data-tab="unrecorded" aria-pressed="false">To Generate</button>
+          <button class="tab" id="tab-all" type="button" data-tab="all" aria-pressed="false">All Bands</button>
+        </div>
+        <label class="sort-wrap" for="sort">
+          <span class="sort-label">Sort</span>
+          <select id="sort" class="sort">
+            <option value="newest" selected>Newest</option>
+            <option value="az">A–Z</option>
+          </select>
+        </label>
+        <button class="btn btn-small" id="pick-random" type="button" title="Pick a random band from the current filtered list">🎲 Random Pick</button>
+      </div>
+
+      <p class="result-count" id="result-count" role="status" aria-live="polite"></p>
+      <p class="empty-state" id="empty-results" hidden>No bands match. Try a different search, or switch to <strong>All Bands</strong>.</p>
+      <p class="empty-state" id="catalog-error" hidden>The catalog data could not be loaded.</p>
+
+      <div class="grid" id="band-grid"></div>
+
+      <p class="more-wrap"><button class="btn btn-ghost" id="load-more" type="button" hidden>Load More</button></p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Every band here is fictional. Listening links open on <a href="https://suno.com" target="_blank" rel="noopener noreferrer">suno.com</a>.</p>
+  </footer>
+
+  <div class="detail-backdrop" id="detail-backdrop" hidden></div>
+  <aside class="detail" id="detail" role="dialog" aria-modal="true" aria-labelledby="detail-name" hidden>
+    <button class="detail-close" id="detail-close" type="button" aria-label="Close details">✕</button>
+    <p class="detail-kicker">Not recorded on Suno yet</p>
+    <h2 class="detail-name" id="detail-name"></h2>
+    <p class="detail-genre" id="detail-genre"></p>
+    <p class="detail-title" id="detail-title"></p>
+    <p class="detail-vibe" id="detail-vibe"></p>
+    <ul class="chip-row" id="detail-ingredients" aria-label="Genre ingredients"></ul>
+    <div class="detail-actions">
+      <button class="btn btn-solid" id="detail-copy-seed" type="button">Copy Band Info</button>
+      <a class="btn btn-ghost" href="https://suno.com/create" target="_blank" rel="noopener noreferrer">Open Suno Create ↗</a>
+      <span class="copy-status" id="detail-copy-status" role="status" aria-live="polite"></span>
+    </div>
+  </aside>
+
+  <script src="./data/catalog.js" defer></script>
+  <script src="./data/playable.js" defer></script>
+  <script src="./app.js" defer></script>
+</body>
+</html>
