@@ -37,25 +37,6 @@ This typically indicates that your device does not have a healthy Internet conne
 `||i==="\r")?(e.push(t),t=""):t+=i;return t&&e.push(t),e}function bw(n,e){let t=[];if(Array.isArray(n))for(let l of n)typeof l=="string"&&t.push(...ll(l));else typeof n=="string"&&n.trim()&&(t=ll(n));let r=!t.some(l=>l.replace(dl,"").trim());r&&e&&(t=ll(String(e)));let i=[],s=new Set,a=r?2:1,u=r?16:25;for(let l of t){let d=l.replace(dl,"").replace(/[,;]+/g," ").replace(/\s+/g," ").trim().replace(/^[. ]+|[. ]+$/g,"");if(d.length<a||d.length>60||r&&d.split("(").length!==d.split(")").length)continue;let p=d.toLowerCase();if(!s.has(p)&&(s.add(p),i.push(d),i.length>=u))break}return i}function Em(n,e,t){let r=[],i=new Set;if(Array.isArray(n))for(let s of n){if(!s||typeof s!="object")continue;let a=pl(s.sunoUrl||s.suno_url||s.u||"");if(!a||i.has(a))continue;i.add(a);let l=String(s.label||s.l||"").replace(dl,"").replace(/\s+/g," ").trim().slice(0,32).trim()||`Take ${r.length+1}`,d=s.status==="approved"||s.s==="a"?"approved":s.status==="generated"||s.s==="g"?"generated":t==="approved"?"approved":"generated";if(r.push({label:l,sunoUrl:a,status:d}),r.length>=ww)break}if(!r.length){let s=pl(e);s&&r.push({label:"Take 1",sunoUrl:s,status:t==="approved"?"approved":"generated"})}return r}async function Tm(n,e,t){let r=new TextEncoder().encode(`${n}/${e}/${t}`),i=await crypto.subtle.digest("SHA-256",r);return Array.from(new Uint8Array(i)).map(s=>s.toString(16).padStart(2,"0")).join("")}function Aw(n){if(!n)return"";if(typeof n.toDate=="function")try{return n.toDate().toISOString().slice(0,19)+"Z"}catch{return""}return typeof n=="string"?n:""}var si=null,ml=Promise.resolve(),oi=null;function hl(){oi&&(oi(),oi=null)}async function Sw(n){si!==n&&ge&&ge.currentUser&&ge.currentUser.uid===n&&bm(ge.currentUser),si===n&&await Promise.race([ml,new Promise(e=>setTimeout(e,5e3))])}function bm(n){if(n&&Lt&&ii&&si===n.uid){Re();return}if(hl(),ii&&(ii(),ii=null),fl=new Map,W.releases=Object.create(null),!n||!Lt){si=null,ml=Promise.resolve(),oi=null,Re();return}si=n.uid,ml=new Promise(t=>{oi=t});let e=gm(um(Lt,"sunoReleases"),_m("ownerId","==",n.uid));ii=Im(e,t=>{let r=Object.create(null),i=new Map;t.forEach(s=>{let a=s.data(),u=pl(a.sunoUrl);if(!u||typeof a.bandFile!="string"||!yl(a.bandFile)||typeof a.trackKey!="string"||!gl.test(a.trackKey))return;i.set(s.id,a),Object.hasOwn(r,a.bandFile)||(r[a.bandFile]=Object.create(null));let l=a.status==="approved"?"approved":"generated",d=Em(a.takes,u,l),p={u:d.length?d[0].sunoUrl:u,s:l==="approved"?"a":"g",t:typeof a.title=="string"?a.title:"",p:typeof a.producedStyle=="string"?a.producedStyle:"",kw:Array.isArray(a.workingKeywords)?a.workingKeywords.filter(g=>typeof g=="string"):[],n:typeof a.notes=="string"?a.notes:"",at:Aw(a.updatedAt),docId:s.id};d.length>1&&(p.tk=d.map(g=>({u:g.sunoUrl,l:g.label,s:g.status==="approved"?"a":"g"}))),r[a.bandFile][a.trackKey]=p}),fl=i,W.releases=r,W.error="",hl(),Re()},t=>{W.error="Could not sync releases from Firestore. Try signing in again.",hl(),Re();try{_l(t,hn.LIST,"sunoReleases")}catch{}})}async function Rw(){if(W.initialized)return xt();if(W.initialized=!0,location.protocol!=="http:"&&location.protocol!=="https:")return W.available=!1,Re(),xt();try{let n=await fetch("/firebase-applet-config.json",{cache:"no-cache"});if(!n.ok)return W.available=!1,Re(),xt();let e=await n.json();if(!e||!e.apiKey||!e.projectId||!e.firestoreDatabaseId)return W.available=!1,Re(),xt();ul=na(e),Lt=lm(ul,e.firestoreDatabaseId),ge=La(ul),W.available=!0,W.projectId=e.projectId,W.databaseId=e.firestoreDatabaseId,W.standaloneUrl=window.location.href;let t=!1;try{t=window.self!==window.top}catch{t=!0}t&&(W.needsStandaloneBrowser=!0),Da(ge,r=>{W.user=r||null,r&&(W.needsStandaloneBrowser=!1,W.error=""),bm(r)})}catch{W.available=!1}return Re(),xt()}async function Am(){if(!ge)throw new Error("Cloud sync is not configured.");let n=new URL(window.location.href);if(n.hostname==="127.0.0.1")return n.hostname="localhost",window.location.replace(n.toString()),null;W.standaloneUrl=n.toString(),W.error="";try{let e=new Wt,t=await xa(ge,e);return W.needsStandaloneBrowser=!1,Re(),t.user}catch(e){let t=e&&e.code?e.code:"";throw(t==="auth/popup-blocked"||t==="auth/popup-closed-by-user"||t==="auth/cancelled-popup-request"||t==="auth/unauthorized-domain")&&(W.needsStandaloneBrowser=!0),W.error=e&&e.message?e.message:"Google Sign-In failed.",Re(),e}}async function Pw(){ge&&(await Na(ge),W.error="",Re())}async function Cw({bandFile:n,trackKey:e,title:t,sunoUrl:r,status:i,takes:s,producedStyle:a,workingKeywords:u,notes:l}){if(!ge||!Lt)throw new Error("Cloud sync is not configured.");if(!ge.currentUser&&!await Am())return null;let d=ge.currentUser,p=String(n||"").trim(),g=String(e||"").trim(),I=String(t||"").replace(/[\x00-\x1f\x7f]/g,"").trim().slice(0,200),S=i==="approved"?"approved":"generated",C=Em(s,r,S),N=S==="approved"||C.some(v=>v.status==="approved")?"approved":"generated",k=C.length?C[0].sunoUrl:"",B=String(a||"").trim().slice(0,1e3),F=bw(u,B),j=String(l||"").replace(/[\x00-\x1f\x7f]/g,"").trim().slice(0,500);if(!yl(p))throw new Error("Invalid band filename.");if(!gl.test(g)||g.length>100)throw new Error("Invalid track key.");if(!k)throw new Error("Enter a valid http:// or https:// Suno URL.");await Sw(d.uid);let H=await Tm(d.uid,p,g),se=el(Lt,"sunoReleases",H),Q=fl.has(H),w={title:I,sunoUrl:k,status:N,takes:C.length>1?C:[],producedStyle:B,workingKeywords:F,notes:j,updatedAt:cl()},m={ownerId:d.uid,bandFile:p,trackKey:g,...w,createdAt:cl()},_=Q?hn.UPDATE:hn.CREATE;try{if(Q)try{await ol(se,w)}catch(v){if(v&&v.code==="not-found")_=hn.CREATE,await sl(se,m);else throw v}else try{await sl(se,m)}catch(v){if(v&&v.code==="permission-denied")try{_=hn.UPDATE,await ol(se,w)}catch(E){throw E&&E.code==="not-found"?(_=hn.CREATE,v):E}else throw v}return W.error="",Re(),H}catch(v){W.error="Could not save track to Firestore. Check your sign-in status and input fields.",Re(),_l(v,_,"sunoReleases/"+H)}}async function kw(n,e){if(!ge||!Lt)throw new Error("Cloud sync is not configured.");if(!ge.currentUser)throw new Error("Sign in with Google to remove cloud releases.");let t=String(n||"").trim(),r=String(e||"").trim();if(!yl(t))throw new Error("Invalid band filename.");if(!gl.test(r)||r.length>100)throw new Error("Invalid track key.");let i=ge.currentUser,s=await Tm(i.uid,t,r);try{return await vm(el(Lt,"sunoReleases",s)),W.error="",Re(),!0}catch(a){W.error="Could not remove track from Firestore.",Re(),_l(a,hn.DELETE,"sunoReleases/"+s)}}function Dw(n){return typeof n!="function"?()=>{}:(co.push(n),n(xt()),()=>{co=co.filter(e=>e!==n)})}window.__FB_CLOUD__={init:Rw,signIn:Am,signOut:Pw,saveRelease:Cw,deleteRelease:kw,onChange:Dw,getState:xt};})();
 /*! Bundled license information:
 
-@firebase/util/dist/postinstall.mjs:
-@firebase/firestore/dist/index.esm2017.js:
-  (**
-   * @license
-   * Copyright 2025 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-
 @firebase/util/dist/index.esm2017.js:
 @firebase/util/dist/index.esm2017.js:
 @firebase/util/dist/index.esm2017.js:
@@ -1393,6 +1374,24 @@ firebase/app/dist/esm/index.esm.js:
   (**
    * @license
    * Copyright 2017 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/firestore/dist/index.esm2017.js:
+  (**
+   * @license
+   * Copyright 2025 Google LLC
    *
    * Licensed under the Apache License, Version 2.0 (the "License");
    * you may not use this file except in compliance with the License.
