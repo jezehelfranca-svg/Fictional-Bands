@@ -1,0 +1,130 @@
+{
+  "entities": {
+    "SunoRelease": {
+      "title": "Suno Release",
+      "description": "Per-track Suno release link, optional multi-take list (up to 4 takes), actual produced style prompt, and working style keywords owned by a signed-in user.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who owns this release record.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "bandFile": {
+          "type": "string",
+          "description": "Exact trimmed root-level Fictional-Bands profile filename (no slashes, backslashes, or control characters; not '.', '..', '__proto__', 'constructor', or 'prototype').",
+          "minLength": 1,
+          "maxLength": 200,
+          "not": {
+            "enum": [".", "..", "__proto__", "constructor", "prototype"]
+          },
+          "pattern": "^[^/\\\\\\x00-\\x1f\\x7f]+$"
+        },
+        "trackKey": {
+          "type": "string",
+          "description": "Stable track identifier (ep:N, expansion:N, or custom:slug).",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^(ep|expansion):[1-9][0-9]{0,2}$|^custom:[a-z0-9-]{1,80}$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Track title.",
+          "maxLength": 200
+        },
+        "sunoUrl": {
+          "type": "string",
+          "description": "Primary HTTPS or HTTP link to the generated Suno song (mirrors takes[0].sunoUrl when multi-take; no whitespace, control chars, userinfo, backslashes, or HTML delimiters).",
+          "minLength": 1,
+          "maxLength": 2048,
+          "pattern": "^https?://[^\\s/?#@\\x00-\\x1f\\x7f\"'<>\\\\`]+([/?#][^\\s\\x00-\\x1f\\x7f\"'<>\\\\`]*)?$"
+        },
+        "status": {
+          "type": "string",
+          "description": "Release workflow state.",
+          "enum": ["generated", "approved"]
+        },
+        "takes": {
+          "type": "array",
+          "description": "Optional list of up to 4 Suno takes (Take 1, Take 2, ...) for A/B playback. Empty array when only the primary sunoUrl exists.",
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["label", "sunoUrl", "status"],
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 32,
+                "pattern": "^[^\\x00-\\x1f\\x7f]+$"
+              },
+              "sunoUrl": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048,
+                "pattern": "^https?://[^\\s/?#@\\x00-\\x1f\\x7f\"'<>\\\\`]+([/?#][^\\s\\x00-\\x1f\\x7f\"'<>\\\\`]*)?$"
+              },
+              "status": {
+                "type": "string",
+                "enum": ["generated", "approved"]
+              }
+            }
+          }
+        },
+        "producedStyle": {
+          "type": "string",
+          "description": "Actual style prompt text produced in Suno for this track (empty string if not recorded yet).",
+          "maxLength": 1000
+        },
+        "workingKeywords": {
+          "type": "array",
+          "description": "Working style keywords extracted from or recorded for the produced Suno style.",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "pattern": "^[^,;\\x00-\\x1f\\x7f]+$"
+          },
+          "maxItems": 25
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional release or prompt-tuning notes.",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Native Firestore server Timestamp when the release record was first created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Native Firestore server Timestamp when the release record was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "bandFile",
+        "trackKey",
+        "title",
+        "sunoUrl",
+        "status",
+        "producedStyle",
+        "workingKeywords",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/sunoReleases/{releaseId}": {
+      "schema": "SunoRelease",
+      "description": "Flat owner-scoped collection storing per-track Suno song links, optional multi-take arrays, actual produced style prompts, and working keywords. Document ID releaseId is the deterministic 64-char lowercase SHA-256 hex digest of ownerId + '/' + bandFile + '/' + trackKey."
+    }
+  }
+}

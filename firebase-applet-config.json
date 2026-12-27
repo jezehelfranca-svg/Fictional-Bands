@@ -1,0 +1,11 @@
+{
+  "apiKey": "AIzaSyCnFagctoeQxdYpR7u2yQDb-ELuYB-HSug",
+  "appId": "1:211069753413:web:d1ad079736836620ef2b2c",
+  "authDomain": "gen-lang-client-0740635133.firebaseapp.com",
+  "messagingSenderId": "211069753413",
+  "projectId": "gen-lang-client-0740635133",
+  "projectNumber": "211069753413",
+  "storageBucket": "gen-lang-client-0740635133.firebasestorage.app",
+  "version": "2",
+  "firestoreDatabaseId": "fictional-bands-db"
+}

@@ -189,6 +189,29 @@ def update(path):
         text=text.rstrip()+"\n\n"+section
     path.write_text(text,encoding="utf-8")
 
-for p in ROOT.iterdir():
-    if p.is_file() and p.name!="README.md" and not p.name.startswith("."):
+EXCLUDED_NAMES = {"README.md", "AGENTS.md"}
+EXCLUDED_SUFFIXES = {
+    ".md", ".py", ".html", ".htm", ".css", ".js", ".json", ".yml", ".yaml",
+    ".txt", ".sh", ".toml", ".cfg", ".ini", ".csv", ".xml", ".rules", ".mjs",
+    ".cjs", ".lock",
+}
+
+
+def iter_band_files(root=ROOT):
+    for p in sorted(root.iterdir(), key=lambda x: (x.name.casefold(), x.name)):
+        if (
+            p.is_file()
+            and not p.name.startswith(".")
+            and p.name not in EXCLUDED_NAMES
+            and p.suffix.lower() not in EXCLUDED_SUFFIXES
+        ):
+            yield p
+
+
+def main():
+    for p in iter_band_files(ROOT):
         update(p)
+
+
+if __name__ == "__main__":
+    main()

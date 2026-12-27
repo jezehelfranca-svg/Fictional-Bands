@@ -1,0 +1,72 @@
+name: Rebuild Fictional-Bands HTML database
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "archive/**"
+      - "docs/index.html"
+      - "docs/app.js"
+      - "docs/styles.css"
+      - "docs/data/catalog.js"
+      - "docs/podcasts/**"
+      - "README.md"
+      - "AGENTS.md"
+      - ".github/workflows/test-composer.yml"
+      - ".github/workflows/update-song-titles.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: build-database
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  build-database:
+    if: github.event_name == 'workflow_dispatch' || github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build Firebase client bundle
+        run: npm ci --no-audit --no-fund && npm run build:firebase
+
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Import Showcase Suno releases
+        shell: bash
+        run: |
+          if [ -f docs/data/playable.js ]; then
+            python tools/import_suno_showcase.py --playable docs/data/playable.js
+          fi
+
+      - name: Rebuild HTML database
+        run: python tools/build_database.py
+
+      - name: Commit updated database site
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- releases/suno_releases.json archive/index.html archive/data/
+          if git diff --cached --quiet; then
+            echo "No database changes detected."
+            exit 0
+          fi
+          git commit -m "Rebuild Fictional-Bands HTML database"
+          git push

@@ -36,3 +36,58 @@ python -m unittest discover -s tests -v
 ```
 
 The existing `tools/update_song_titles.py` workflow remains separate and unchanged. Compositions are created only by explicitly running the new command. Generated outputs are gitignored until you choose to archive approved releases.
+
+## HTML Database Site (`archive/`)
+
+Browse, search, filter, and inspect all written band profiles in an offline-ready database generated under `archive/` (keeping `docs/` dedicated to the separate `fictional-bands-suno` Firebase Hosting Showcase):
+
+- **Direct open (offline):** Open `archive/index.html` directly in any modern browser (uses chunked `data/chunks/*.js` script loading — no CORS issues on `file://`).
+- **Local HTTP server:** `python3 -m http.server -d archive`
+- **Cloud Run server:** `npm start` serves `archive/` with CSP, `ETag`, gzip, and dotfile protection.
+
+Rebuild the site after adding or editing band profiles (requires Python 3.10+, stdlib only; original band files remain read-only):
+
+```bash
+python3 tools/build_database.py
+```
+
+Import playable Suno releases from the Showcase `docs/data/playable.js` into `releases/suno_releases.json` (homonym-safe, non-destructive merge):
+
+```bash
+python3 tools/import_suno_showcase.py --playable docs/data/playable.js
+```
+
+Export a single self-contained portable `.html` file (with all profiles embedded inline):
+
+```bash
+python3 tools/build_database.py --single-file generated/fictional-bands-database.html --no-docs
+```
+
+### Tracking New Suno Songs & Working Prompt Keywords
+
+Generated and approved Suno URLs, the **actual produced Suno style prompt (`produced_style`)**, and **working style keywords (`working_keywords`)** are tracked in two ways (original band profile files stay untouched):
+
+- **Live Cloud Sync (Firebase / Cloud Run):** On the deployed Cloud Run site (connected to the existing `FUTUREMUSIC` Firebase project `gen-lang-client-0740635133`, isolated Firestore Enterprise database `fictional-bands-db`), click **Sign in with Google** to save Suno URLs, actual produced style prompts (with a **Use Band Prompt** prefill button), and working keywords directly to Firestore.
+- **Offline / Repo Registry (`releases/suno_releases.json`):** Stored outside the repo root so `tools/update_song_titles.py` never scans it.
+  - **In the browser UI (offline):** Filter by **Not Generated Yet**, open a band's **Discography** tab, click **+ Add Suno URL**, paste the actual style prompt & keywords that worked in Suno, save, then click **Save Suno JSON** to update `releases/suno_releases.json`.
+  - **From the CLI:**
+    ```bash
+    python3 tools/record_suno.py --band "Ablation Cycle" --catalog ep --track 1 \
+      --url "https://suno.com/song/..." \
+      --style "ambient djent, 110 bpm, ethereal vocals, glacial reverb" \
+      --approved --notes "Final master" --rebuild
+    ```
+    Add `--keywords "ambient djent, glacial reverb"` to override auto-extracted tags, or import from `generated/**/arrangement.json` (plus sibling `suno_style.txt`) with:
+    ```bash
+    python3 tools/record_suno.py --sync-generated --rebuild
+    ```
+- **Automatic site rebuild:** Pushing changes to `releases/suno_releases.json`, `docs/data/playable.js`, or any band profile on `main` triggers `.github/workflows/build-database.yml`, which builds `archive/data/firebase-sync.js`, runs tests, imports Showcase releases, and commits updated `archive/` output automatically.
+
+To rebuild the Firebase client bundle after editing `web/firebase-client.js`:
+
+```bash
+npm install && npm run build:firebase
+```
+
+
+

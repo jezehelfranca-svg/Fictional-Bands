@@ -1,0 +1,257 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Database: fictional-bands-db (named Cloud Firestore database)
+// Collection: /sunoReleases/{releaseId}
+// Document ID: ^[0-9a-f]{64}$
+//   Deterministic lowercase SHA-256 hex digest of ownerId + '/' + bandFile + '/' + trackKey.
+//   Verified cryptographically on create and update via hashing.sha256(...).toHexString().lower().
+//   No subcollections exist; all other paths are denied by default.
+//
+// Fields (11 required + 1 optional; no extra fields allowed):
+//   - ownerId: string (required, immutable, length 1..128)
+//       Firebase Auth UID of the document owner. Must equal request.auth.uid on create.
+//   - bandFile: string (required, immutable, length 1..200 code points, trimmed == self,
+//       not '.', '..', '__proto__', 'constructor', or 'prototype',
+//       matches ^[^\s/\\\x00-\x1f\x7f](?:[^/\\\x00-\x1f\x7f]{0,198}[^\s/\\\x00-\x1f\x7f])?$)
+//       Exact root-level Fictional-Bands profile filename (supports Unicode and punctuation;
+//       forbids slashes, backslashes, leading/trailing whitespace, reserved JS object keys,
+//       and control characters including CR/LF).
+//   - trackKey: string (required, immutable, matches ^(ep|expansion):[1-9][0-9]{0,2}$|^custom:[a-z0-9-]{1,80}$,
+//       implying length 4..87)
+//       Stable track identifier within the band profile.
+//   - title: string (required, length 0..200)
+//       Track title (may be empty string if omitted).
+//   - sunoUrl: string (required, length <= 2048,
+//       matches ^https?://[^\s/?#@\x00-\x1f\x7f"'<>\\`]+([/?#][^\s\x00-\x1f\x7f"'<>\\`]*)?$,
+//       implying length >= 8)
+//       Primary HTTP or HTTPS link to the generated Suno song (no whitespace, control chars,
+//       userinfo, backslashes, quotes, angle brackets, or backticks).
+//   - status: string (required, enum ['generated', 'approved'])
+//       Personal workflow status (bidirectional toggle allowed for the owner).
+//   - takes: list<map> (optional, either empty [] or 2..4 items; when non-empty,
+//       takes[0].sunoUrl must equal top-level sunoUrl)
+//       Each item requires exact keys ['label', 'sunoUrl', 'status']:
+//         - label: string (matches ^[^\s\x00-\x1f\x7f](?:[^\x00-\x1f\x7f]{0,30}[^\s\x00-\x1f\x7f])?$;
+//             1..32 code points, no leading/trailing ASCII whitespace or ASCII control chars)
+//         - sunoUrl: string (same isValidUrl rules as top-level sunoUrl)
+//         - status: string (enum ['generated', 'approved'])
+//   - producedStyle: string (required, length 0..1000)
+//       Actual style prompt text produced in Suno (empty string if not recorded yet).
+//   - workingKeywords: list<string> (required, max 25 items; each item string matches
+//       ^[^\s,;\x00-\x1f\x7f](?:[^,;\x00-\x1f\x7f]{0,58}[^\s,;\x00-\x1f\x7f])?$;
+//       1..60 code points, no leading/trailing ASCII whitespace, commas, semicolons, or control chars)
+//       Working style keywords extracted from or recorded for producedStyle.
+//   - notes: string (required, length 0..500)
+//       Optional release or prompt-tuning notes (empty string if omitted).
+//   - createdAt: timestamp (required, immutable, == request.time on create)
+//       Firestore server timestamp when the release record was first created.
+//   - updatedAt: timestamp (required, == request.time on create and update)
+//       Firestore server timestamp when the release record was last updated.
+//
+// No PII (email, phone, address, display name) is stored in this collection.
+//
+// ===============================================================
+// Access Matrix
+// ===============================================================
+//
+// Authentication predicate (all operations; open to any verified Google account):
+//   isAuthenticated(): request.auth != null
+//     && request.auth.token.get('firebase', {}).get('sign_in_provider', '') == 'google.com'
+//     && request.auth.token.get('email_verified', false) == true
+//
+// Collection: /sunoReleases/{releaseId}
+//   - get:    owner only (isAuthenticated() && isValidReleaseId(releaseId)
+//             && resource.data.get('ownerId', null) == request.auth.uid)
+//   - list:   owner only (isAuthenticated() && resource.data.ownerId == request.auth.uid)
+//             Aligned with client query: where('ownerId', '==', user.uid).
+//             Note: releaseId format and .get() are intentionally omitted on list so static query analysis succeeds.
+//   - create: owner only (isAuthenticated() && isValidReleaseId(releaseId)
+//             && request.resource.data.ownerId == request.auth.uid
+//             && isValidSunoRelease(request.resource.data)
+//             && releaseId == expectedReleaseId(request.auth.uid, request.resource.data.bandFile, request.resource.data.trackKey)
+//             && request.resource.data.createdAt == request.time
+//             && request.resource.data.updatedAt == request.time)
+//   - update: owner only (isAuthenticated() && isValidReleaseId(releaseId)
+//             && resource.data.get('ownerId', null) == request.auth.uid
+//             && releaseId == expectedReleaseId(request.auth.uid, resource.data.get('bandFile', ''), resource.data.get('trackKey', ''))
+//             && isValidSunoRelease(request.resource.data)
+//             && areImmutableFieldsUnchanged(['ownerId', 'bandFile', 'trackKey', 'createdAt'])
+//             && request.resource.data.updatedAt == request.time)
+//             Mutable fields: title, sunoUrl, status, takes (optional), producedStyle, workingKeywords, notes, updatedAt.
+//   - delete: owner only (isAuthenticated() && resource.data.get('ownerId', null) == request.auth.uid)
+//             Note: releaseId format is intentionally omitted on delete so owners can clean up any owned document.
+//
+// All other paths (/{document=**}):
+//   - read, write: denied (if false)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null
+        && request.auth.token.get('firebase', {}).get('sign_in_provider', '') == 'google.com'
+        && request.auth.token.get('email_verified', false) == true;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidReleaseId(releaseId) {
+      return releaseId is string
+        && releaseId.matches('^[0-9a-f]{64}$');
+    }
+
+    function expectedReleaseId(uid, bandFile, trackKey) {
+      return hashing.sha256(uid + '/' + bandFile + '/' + trackKey).toHexString().lower();
+    }
+
+    // Regex requires 'http://' or 'https://' plus at least 1 host char (min length 8),
+    // so only the upper length bound needs a separate size() check (RE2 quantifier cap is 1000).
+    function isValidUrl(url) {
+      return url is string
+        && url.size() <= 2048
+        && url.matches('^https?://[^\\s/?#@\\x00-\\x1f\\x7f"\'<>\\\\`]+([/?#][^\\s\\x00-\\x1f\\x7f"\'<>\\\\`]*)?$');
+    }
+
+    // Element validators keep each list item indexed once with no eager `let` before bounds checks.
+    // Anchored RE2 regexes fold length bounds, ASCII whitespace trimming, and control-char filtering
+    // into one op to stay safely under Firestore's 1,000-expression evaluation limit.
+    function isValidTake(t) {
+      return t is map
+        && t.keys().toSet() == ['label', 'sunoUrl', 'status'].toSet()
+        && t.label is string
+        && t.label.matches('^[^\\s\\x00-\\x1f\\x7f](?:[^\\x00-\\x1f\\x7f]{0,30}[^\\s\\x00-\\x1f\\x7f])?$')
+        && isValidUrl(t.sunoUrl)
+        && t.status in ['generated', 'approved'];
+    }
+
+    // Bounds checks are inlined directly to avoid 29 pass-through wrapper calls per worst-case write.
+    function isValidTakes(items, primaryUrl) {
+      return items is list
+        && items.size() <= 4
+        && (items.size() == 0
+            || (items.size() >= 2
+                && isValidTake(items[0])
+                && isValidTake(items[1])
+                && (items.size() <= 2 || isValidTake(items[2]))
+                && (items.size() <= 3 || isValidTake(items[3]))
+                && items[0].sunoUrl == primaryUrl));
+    }
+
+    function isValidKeyword(k) {
+      return k is string
+        && k.matches('^[^\\s,;\\x00-\\x1f\\x7f](?:[^,;\\x00-\\x1f\\x7f]{0,58}[^\\s,;\\x00-\\x1f\\x7f])?$');
+    }
+
+    function isValidWorkingKeywords(items) {
+      return items is list
+        && items.size() <= 25
+        && (items.size() <= 0 || isValidKeyword(items[0]))
+        && (items.size() <= 1 || isValidKeyword(items[1]))
+        && (items.size() <= 2 || isValidKeyword(items[2]))
+        && (items.size() <= 3 || isValidKeyword(items[3]))
+        && (items.size() <= 4 || isValidKeyword(items[4]))
+        && (items.size() <= 5 || isValidKeyword(items[5]))
+        && (items.size() <= 6 || isValidKeyword(items[6]))
+        && (items.size() <= 7 || isValidKeyword(items[7]))
+        && (items.size() <= 8 || isValidKeyword(items[8]))
+        && (items.size() <= 9 || isValidKeyword(items[9]))
+        && (items.size() <= 10 || isValidKeyword(items[10]))
+        && (items.size() <= 11 || isValidKeyword(items[11]))
+        && (items.size() <= 12 || isValidKeyword(items[12]))
+        && (items.size() <= 13 || isValidKeyword(items[13]))
+        && (items.size() <= 14 || isValidKeyword(items[14]))
+        && (items.size() <= 15 || isValidKeyword(items[15]))
+        && (items.size() <= 16 || isValidKeyword(items[16]))
+        && (items.size() <= 17 || isValidKeyword(items[17]))
+        && (items.size() <= 18 || isValidKeyword(items[18]))
+        && (items.size() <= 19 || isValidKeyword(items[19]))
+        && (items.size() <= 20 || isValidKeyword(items[20]))
+        && (items.size() <= 21 || isValidKeyword(items[21]))
+        && (items.size() <= 22 || isValidKeyword(items[22]))
+        && (items.size() <= 23 || isValidKeyword(items[23]))
+        && (items.size() <= 24 || isValidKeyword(items[24]));
+    }
+
+    // ===============================================================
+    // Domain Validators (called in both create and update)
+    // ===============================================================
+
+    function isValidSunoRelease(data) {
+      // Exact schema: all 11 required fields must exist, and only optional 'takes' may be added.
+      return data.keys().removeAll(['takes']).toSet() == [
+          'ownerId', 'bandFile', 'trackKey', 'title', 'sunoUrl', 'status',
+          'producedStyle', 'workingKeywords', 'notes', 'createdAt', 'updatedAt'
+        ].toSet()
+        && data.ownerId is string
+        && data.ownerId.size() > 0
+        && data.ownerId.size() <= 128
+        && data.bandFile is string
+        && data.bandFile == data.bandFile.trim()
+        && !(data.bandFile in ['.', '..', '__proto__', 'constructor', 'prototype'])
+        && data.bandFile.matches('^[^\\s/\\\\\\x00-\\x1f\\x7f](?:[^/\\\\\\x00-\\x1f\\x7f]{0,198}[^\\s/\\\\\\x00-\\x1f\\x7f])?$')
+        && data.trackKey is string
+        && data.trackKey.matches('^(ep|expansion):[1-9][0-9]{0,2}$|^custom:[a-z0-9-]{1,80}$')
+        && data.title is string
+        && data.title.size() <= 200
+        && isValidUrl(data.sunoUrl)
+        && data.status in ['generated', 'approved']
+        && (!('takes' in data) || isValidTakes(data.takes, data.sunoUrl))
+        && data.producedStyle is string
+        && data.producedStyle.size() <= 1000
+        && isValidWorkingKeywords(data.workingKeywords)
+        && data.notes is string
+        && data.notes.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /sunoReleases/{releaseId} {
+      allow get: if isAuthenticated()
+        && isValidReleaseId(releaseId)
+        && resource.data.get('ownerId', null) == request.auth.uid;
+
+      allow list: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isAuthenticated()
+        && isValidReleaseId(releaseId)
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidSunoRelease(request.resource.data)
+        && releaseId == expectedReleaseId(request.auth.uid, request.resource.data.bandFile, request.resource.data.trackKey)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isAuthenticated()
+        && isValidReleaseId(releaseId)
+        && resource.data.get('ownerId', null) == request.auth.uid
+        && releaseId == expectedReleaseId(request.auth.uid, resource.data.get('bandFile', ''), resource.data.get('trackKey', ''))
+        && isValidSunoRelease(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'bandFile', 'trackKey', 'createdAt'])
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if isAuthenticated()
+        && resource.data.get('ownerId', null) == request.auth.uid;
+    }
+
+    // Default deny all other collections, subcollections, and paths.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

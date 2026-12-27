@@ -1,0 +1,13 @@
+{
+  "name": "fictional-bands-archive",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:firebase": "esbuild web/firebase-client.js --bundle --format=iife --minify --outfile=archive/data/firebase-sync.js",
+    "start": "node server.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "firebase": "^11.0.0"
+  }
+}

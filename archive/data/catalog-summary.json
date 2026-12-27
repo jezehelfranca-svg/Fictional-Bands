@@ -1,0 +1,741 @@
+{
+  "meta": {
+    "catalogHash": "e8fd18248639c3bc",
+    "numChunks": 32,
+    "totalBands": 2984,
+    "uniqueGenres": 2921,
+    "totalEpTracks": 8952,
+    "totalExpansionTracks": 5004,
+    "totalTracks": 13956,
+    "bandsWithExpansion": 834,
+    "bandsWithSuno": 309,
+    "bandsWithoutSuno": 2675,
+    "totalSunoTracks": 309,
+    "totalSunoTakes": 618,
+    "approvedSunoTracks": 0,
+    "embeddableSunoTracks": 309,
+    "embeddableSunoTakes": 618,
+    "bandsWithEmbeddableSuno": 309,
+    "bandsWithProducedStyle": 0,
+    "tracksWithProducedStyle": 0,
+    "topWorkingKeywords": [],
+    "totalBytes": 30335367,
+    "totalWords": 4404556,
+    "duplicateBandFiles": 120,
+    "eras": [
+      [
+        "1950s",
+        92
+      ],
+      [
+        "1960s",
+        69
+      ],
+      [
+        "1970s",
+        88
+      ],
+      [
+        "1980s",
+        92
+      ],
+      [
+        "1990s",
+        79
+      ],
+      [
+        "2000s",
+        80
+      ],
+      [
+        "2010s",
+        75
+      ],
+      [
+        "2020s",
+        115
+      ]
+    ],
+    "moods": [
+      [
+        "Haunting, Spooky & Ghostly",
+        169
+      ],
+      [
+        "Vibrant, Tropical & Sunny",
+        168
+      ],
+      [
+        "Euphoric, Energetic & Jolly",
+        166
+      ],
+      [
+        "Dark, Sinister & Gothic",
+        162
+      ],
+      [
+        "Cyberpunk & Dystopian",
+        162
+      ],
+      [
+        "Ethereal, Dreamy & Airy",
+        157
+      ],
+      [
+        "Melancholic, Nostalgic & Sad",
+        152
+      ],
+      [
+        "Hypnotic, Trance-Like & Minimal",
+        150
+      ],
+      [
+        "Rebel, Angry & Aggressive",
+        148
+      ],
+      [
+        "Celestial, Space & Orbital",
+        147
+      ],
+      [
+        "432Hz Relaxing Meditative",
+        147
+      ],
+      [
+        "Raw, Gritty & Brutalist",
+        145
+      ],
+      [
+        "Cozy, Warm & Chill Lo-Fi",
+        143
+      ],
+      [
+        "Trippy, Surreal & Psychedelic",
+        136
+      ],
+      [
+        "Cinematic, Epic & Orchestral",
+        134
+      ]
+    ],
+    "themes": [
+      [
+        "industrial",
+        765
+      ],
+      [
+        "water",
+        478
+      ],
+      [
+        "ice",
+        378
+      ],
+      [
+        "space",
+        280
+      ],
+      [
+        "electrical",
+        216
+      ],
+      [
+        "textile",
+        153
+      ],
+      [
+        "rail",
+        152
+      ],
+      [
+        "film",
+        152
+      ],
+      [
+        "clock",
+        137
+      ],
+      [
+        "botanical",
+        120
+      ],
+      [
+        "desert",
+        88
+      ],
+      [
+        "circus",
+        60
+      ],
+      [
+        "other",
+        5
+      ]
+    ],
+    "topIngredients": [
+      [
+        "Experimental Fusion",
+        186
+      ],
+      [
+        "HAUNTING, SPOOKY & GHOSTLY",
+        169
+      ],
+      [
+        "VIBRANT, TROPICAL & SUNNY",
+        168
+      ],
+      [
+        "EUPHORIC, ENERGETIC & JOLLY",
+        165
+      ],
+      [
+        "DARK, SINISTER & GOTHIC",
+        162
+      ],
+      [
+        "CYBERPUNK & DYSTOPIAN",
+        161
+      ],
+      [
+        "ETHEREAL, DREAMY & AIRY",
+        157
+      ],
+      [
+        "HYPNOTIC, TRANCE-LIKE & MINIMAL",
+        150
+      ],
+      [
+        "MELANCHOLIC, NOSTALGIC & SAD",
+        150
+      ],
+      [
+        "REBEL, ANGRY & AGGRESSIVE",
+        148
+      ],
+      [
+        "CELESTIAL, SPACE & ORBITAL",
+        147
+      ],
+      [
+        "432Hz RELAXING MEDITATIVE STYLES",
+        145
+      ],
+      [
+        "RAW, GRITTY & BRUTALIST",
+        145
+      ],
+      [
+        "COZY, WARM & CHILL LO-FI",
+        143
+      ],
+      [
+        "TRIPPY, SURREAL & PSYCHEDELIC",
+        136
+      ],
+      [
+        "CINEMATIC, EPIC & ORCHESTRAL",
+        134
+      ],
+      [
+        "2020s ERA",
+        115
+      ],
+      [
+        "Ambient",
+        93
+      ],
+      [
+        "1950s ERA",
+        92
+      ],
+      [
+        "1980s ERA",
+        92
+      ],
+      [
+        "1970s ERA",
+        88
+      ],
+      [
+        "2000s ERA",
+        80
+      ],
+      [
+        "1990s ERA",
+        79
+      ],
+      [
+        "2010s ERA",
+        75
+      ],
+      [
+        "1960s ERA",
+        68
+      ],
+      [
+        "CALYPSO",
+        50
+      ],
+      [
+        "BHANGRA",
+        49
+      ],
+      [
+        "BLUEGRASS",
+        47
+      ],
+      [
+        "ZOUK",
+        46
+      ],
+      [
+        "K-R&B",
+        45
+      ],
+      [
+        "ACID HOUSE",
+        44
+      ],
+      [
+        "GRUNGE",
+        44
+      ],
+      [
+        "HIGHLIFE",
+        44
+      ],
+      [
+        "SKA",
+        42
+      ],
+      [
+        "HARDSTYLE",
+        41
+      ],
+      [
+        "K-POP",
+        41
+      ],
+      [
+        "NORDIC JAZZ",
+        41
+      ],
+      [
+        "GABBER",
+        40
+      ],
+      [
+        "JAZZ RAP / NATIVE TONGUE",
+        40
+      ],
+      [
+        "MOOMBAHTON",
+        40
+      ],
+      [
+        "ELECTRONIC BODY MUSIC (EBM)",
+        39
+      ],
+      [
+        "Flute",
+        39
+      ],
+      [
+        "FREE JAZZ / AVANT-GARDE",
+        39
+      ],
+      [
+        "FUTURE BASS & FUTURE GARAGE",
+        39
+      ],
+      [
+        "POST-ROCK",
+        39
+      ],
+      [
+        "DETROIT TECHNO",
+        38
+      ],
+      [
+        "AFROBEAT",
+        37
+      ],
+      [
+        "AMBIENT TECHNO & IDM",
+        37
+      ],
+      [
+        "COOL & WEST COAST JAZZ",
+        37
+      ],
+      [
+        "GARAGE ROCK",
+        37
+      ],
+      [
+        "MINIMAL TECHNO",
+        37
+      ],
+      [
+        "NEUROFUNK",
+        37
+      ],
+      [
+        "CHICAGO / CITY / URBAN BLUES",
+        36
+      ],
+      [
+        "DISCO",
+        36
+      ],
+      [
+        "J-POP",
+        36
+      ],
+      [
+        "Marimba",
+        36
+      ],
+      [
+        "OLD SKOOL JUNGLE & DRUM 'N' BASS",
+        36
+      ],
+      [
+        "OLD SKOOL RAP PIONEERS",
+        36
+      ],
+      [
+        "POWER METAL",
+        36
+      ],
+      [
+        "Bassoon",
+        35
+      ],
+      [
+        "GOLDEN AGE RAP (& HARDCORE RAP)",
+        35
+      ],
+      [
+        "KRAUTROCK",
+        35
+      ],
+      [
+        "PROGRESSIVE HOUSE",
+        35
+      ],
+      [
+        "SYNTHPOP & NEW ROMANTICS",
+        35
+      ],
+      [
+        "SYNTHWAVE & VAPORWAVE",
+        35
+      ],
+      [
+        "BEBOP",
+        34
+      ],
+      [
+        "DUBSTEP",
+        34
+      ],
+      [
+        "HARD ROCK",
+        34
+      ],
+      [
+        "K-INDIE",
+        34
+      ],
+      [
+        "SURF ROCK",
+        34
+      ],
+      [
+        "AMAPIANO",
+        33
+      ],
+      [
+        "Cowbell",
+        33
+      ],
+      [
+        "THRASH METAL",
+        33
+      ],
+      [
+        "TRIP HOP",
+        33
+      ],
+      [
+        "TROPICALIA",
+        33
+      ],
+      [
+        "Baritone Saxophone",
+        32
+      ],
+      [
+        "BLACK METAL",
+        32
+      ],
+      [
+        "DANCE-PUNK & NU RAVE",
+        32
+      ],
+      [
+        "DUB",
+        32
+      ],
+      [
+        "HARD BOP",
+        32
+      ],
+      [
+        "INDIE FOLK & FREAKFOLK",
+        32
+      ],
+      [
+        "LIQUID FUNK",
+        32
+      ],
+      [
+        "NORTEC",
+        32
+      ],
+      [
+        "SALSA",
+        32
+      ],
+      [
+        "SOUL JAZZ / JAZZ-FUNK",
+        32
+      ],
+      [
+        "BASS CLARINET",
+        31
+      ],
+      [
+        "Bass Guitar",
+        31
+      ],
+      [
+        "BOSSA NOVA",
+        31
+      ],
+      [
+        "BREAKBEAT GARAGE & GRIME",
+        31
+      ],
+      [
+        "DEEP HOUSE",
+        31
+      ],
+      [
+        "DOOM METAL",
+        31
+      ],
+      [
+        "ELECTRO SWING",
+        31
+      ],
+      [
+        "ELECTROPOP",
+        31
+      ],
+      [
+        "GOA TRANCE & PSYTRANCE",
+        31
+      ],
+      [
+        "TECH HOUSE",
+        31
+      ],
+      [
+        "UPLIFTING / EPIC TRANCE",
+        31
+      ],
+      [
+        "Brass",
+        30
+      ],
+      [
+        "Harpsichord",
+        30
+      ],
+      [
+        "INDUSTRIAL TECHNO & SCHRANZ",
+        30
+      ],
+      [
+        "NEO / NU SOUL",
+        30
+      ],
+      [
+        "NEW JACK SWING / SWINGBEAT",
+        30
+      ],
+      [
+        "POST-PUNK",
+        30
+      ],
+      [
+        "PROGRESSIVE METAL",
+        30
+      ],
+      [
+        "PROGRESSIVE, ART- & SYMPHONIC ROCK",
+        30
+      ],
+      [
+        "REGGAETÓN & LATIN RAP",
+        30
+      ],
+      [
+        "SKATE PUNK & POP PUNK",
+        30
+      ],
+      [
+        "Accordion",
+        29
+      ],
+      [
+        "GOTHIC ROCK & DEATHROCK",
+        29
+      ],
+      [
+        "INDIE POP",
+        29
+      ],
+      [
+        "INDIETRONICA & CHILLWAVE",
+        29
+      ],
+      [
+        "NEW WAVE",
+        29
+      ],
+      [
+        "NU JAZZ / ELECTRO JAZZ",
+        29
+      ],
+      [
+        "PLUGGNB",
+        29
+      ],
+      [
+        "PROGRESSIVE / NU SKOOL RAP",
+        29
+      ],
+      [
+        "SAMBA",
+        29
+      ],
+      [
+        "SINGER/SONGWRITER",
+        29
+      ],
+      [
+        "TANGO",
+        29
+      ],
+      [
+        "TIMBA",
+        29
+      ],
+      [
+        "DANCE POP",
+        28
+      ],
+      [
+        "Djembe",
+        28
+      ]
+    ],
+    "allIngredientCount": 1019,
+    "bpmBuckets": [
+      [
+        "< 70",
+        220
+      ],
+      [
+        "70–89",
+        471
+      ],
+      [
+        "90–109",
+        509
+      ],
+      [
+        "110–124",
+        518
+      ],
+      [
+        "125–139",
+        473
+      ],
+      [
+        "140–159",
+        423
+      ],
+      [
+        "160+",
+        367
+      ]
+    ]
+  },
+  "coverage": {
+    "bandDesc": 2984,
+    "bpm": 2981,
+    "brief": 2984,
+    "epTracks": 2984,
+    "expansion": 834,
+    "ffo": 2800,
+    "ingredients": 2788,
+    "ingredientsRescuedFromSuno": 327,
+    "lore": 2983,
+    "sunoPrompt": 2984,
+    "vibe": 2983,
+    "visualPrompt": 2983
+  },
+  "output": {
+    "indexJsBytes": 1562898,
+    "chunkSizesBytes": [
+      528817,
+      525773,
+      511809,
+      567453,
+      477833,
+      458173,
+      559573,
+      574457,
+      563309,
+      557797,
+      578250,
+      482854,
+      494150,
+      409314,
+      593018,
+      488342,
+      402298,
+      456670,
+      527486,
+      543430,
+      498870,
+      582774,
+      537246,
+      485982,
+      479546,
+      448518,
+      453670,
+      484106,
+      543514,
+      468678,
+      545226,
+      540582
+    ],
+    "totalChunkBytes": 16369518
+  }
+}

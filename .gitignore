@@ -3,6 +3,7 @@ generated/
 __pycache__/
 *.py[cod]
 .DS_Store
+node_modules/
 
 # Firebase Hosting local cache
 .firebase/

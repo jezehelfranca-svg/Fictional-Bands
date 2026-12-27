@@ -1,10 +1,6 @@
 name: Update fictional band song concepts
 
 on:
-  push:
-    paths:
-      - ".github/workflows/update-song-titles.yml"
-      - "tools/update_song_titles.py"
   workflow_dispatch:
 
 permissions:
