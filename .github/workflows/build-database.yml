@@ -13,6 +13,7 @@ on:
       - "docs/podcasts/**"
       - "README.md"
       - "AGENTS.md"
+      - "AGENT_INSTRUCTIONS.md"
       - ".github/workflows/test-composer.yml"
       - ".github/workflows/update-song-titles.yml"
   workflow_dispatch:

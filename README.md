@@ -2,6 +2,8 @@
 
 A fictional artist and genre-DNA catalog with a **Suno-first composition workflow**. Every original band profile remains the source of truth; no profile migrations or Suno account credentials are required.
 
+> **For AI Agents & Contributors:** Read [`AGENT_INSTRUCTIONS.md`](AGENT_INSTRUCTIONS.md) for the repository's completion mission (`2,984` bands), dual-site architecture (`docs/` Showcase vs `archive/` Cloud Run Archive), and step-by-step Suno batch & deployment runbook (see [`AGENTS.md`](AGENTS.md) for swarm RBAC lanes and guardrails).
+
 ## Generate a full-song Suno arrangement
 
 Requires Python 3.10+ and no third-party packages.
