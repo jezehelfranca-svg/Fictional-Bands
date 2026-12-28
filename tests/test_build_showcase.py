@@ -14,7 +14,9 @@ UUID_D1 = "44444444-4444-4444-8444-444444444444"   # D'Artagnan's Echo
 UUID_H1 = "55555555-5555-4555-8555-555555555555"   # Hollow-Crest Choir
 UUID_M1 = "66666666-6666-4666-8666-666666666666"   # Moth Parade (skipped run only)
 UUID_G1 = "77777777-7777-4777-8777-777777777777"   # unmatched ledger row
-UUID_UPPER = "ABCDEFAB-ABCD-4BCD-8BCD-ABCDEFABCDEF"
+UUID_R1 = "99999999-9999-4999-8999-999999999999"   # releases-only clip
+UUID_R2 = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"   # releases-only clip
+UUID_UPPER ="ABCDEFAB-ABCD-4BCD-8BCD-ABCDEFABCDEF"
 
 ARTISTS = ["Zephyrine Vale", "Orchid Harrow", "Krellan Voss", "Mirabel Thorne", "Tobias Quillon"]
 
@@ -450,6 +452,146 @@ class BuildShowcaseTests(unittest.TestCase):
         self.assertEqual(playable, {})
         self.assertEqual(catalog["stats"]["totalBands"], 4)
         self.assertEqual([b["bandName"] for b in catalog["bands"]][:1], ["D'Artagnan's Echo"])
+
+    # Releases --------------------------------------------------------
+    def write_releases(self, mapping, path=None):
+        path = path or (self.tmp / "releases.json")
+        path.write_text(json.dumps({"schema_version": 2, "releases": mapping}), encoding="utf-8")
+        return path
+
+    @staticmethod
+    def release_track(*uuids, updated_at="2026-12-03T10:00:00Z", title="Release Title"):
+        return {
+            "title": title,
+            "suno_url": f"https://suno.com/song/{uuids[0]}",
+            "status": "generated",
+            "updated_at": updated_at,
+            "takes": [
+                {"label": f"Take {i}", "suno_url": f"https://suno.com/song/{u}", "status": "generated"}
+                for i, u in enumerate(uuids, 1)
+            ],
+        }
+
+    def test_releases_add_playable_band_without_ledger_row(self):
+        rel = self.write_releases(
+            {"Moth Parade": {"ep:1": self.release_track(UUID_R1.upper(), UUID_R2, UUID_R1)}}
+        )
+        summary, out = self.run_build(releases=rel)
+        catalog, playable = self.load(out)
+        moth = playable["moth-parade"]
+        self.assertEqual([c["id"] for c in moth["clips"]], [UUID_R1, UUID_R2])  # lowercased, deduped
+        self.assertEqual(moth["timestamp"], "2026-12-03T10:00:00Z")
+        self.assertIsNone(moth["clips"][0]["key"])
+        self.assertEqual(catalog["stats"], {"totalBands": 4, "playableBands": 4, "totalClips": 6})
+        self.assertEqual(summary["eligibleReleaseRows"], 1)
+        self.assertEqual(catalog["bands"][0]["id"], "moth-parade")  # newest first
+
+    def test_releases_keep_ledger_row_when_it_covers_release_clips(self):
+        rel = self.write_releases(
+            {"Quill & Ember": {"ep:1": self.release_track(UUID_A3, UUID_A2, updated_at="2027-01-01T00:00:00Z")}}
+        )
+        _, out = self.run_build(releases=rel)
+        _, playable = self.load(out)
+        quill = playable["quill-ember"]
+        self.assertEqual([c["id"] for c in quill["clips"]], [UUID_A2, UUID_A3])  # ledger order kept
+        self.assertEqual(quill["timestamp"], "2026-03-01T12:00:00Z")
+        self.assertEqual(quill["clips"][0]["bpm"], 111.5)
+        self.assertEqual(quill["clips"][0]["key"], "D minor")
+        self.assertEqual(quill["clips"][0]["duration_s"], 201.25)
+
+    def test_releases_update_ledger_band_and_reuse_clip_analysis(self):
+        rel = self.write_releases(
+            {"Quill & Ember": {"ep:1": self.release_track(UUID_A2, UUID_R1, updated_at="2027-01-01T00:00:00Z")}}
+        )
+        _, out = self.run_build(releases=rel)
+        _, playable = self.load(out)
+        quill = playable["quill-ember"]
+        self.assertEqual([c["id"] for c in quill["clips"]], [UUID_A2, UUID_R1])
+        self.assertEqual(quill["timestamp"], "2027-01-01T00:00:00Z")
+        self.assertEqual(quill["clips"][0]["bpm"], 111.5)  # analysis reused from the ledger
+        self.assertIsNone(quill["clips"][1]["bpm"])
+
+    def test_releases_match_exact_file_name_never_bare_band_name(self):
+        (self.repo / "Moth Parade (1700000000000)").write_text(
+            profile("Dust Carnival II", "Moth Parade", "Krellan Voss", "Second pressing.", "Style."),
+            encoding="utf-8",
+        )
+        rel = self.write_releases(
+            {
+                "Moth Parade (1700000000000)": {"ep:1": self.release_track(UUID_R2)},
+                "Moth Parade Imposter": {"ep:1": self.release_track(UUID_R1)},  # no such file
+            }
+        )
+        summary, out = self.run_build(releases=rel)
+        _, playable = self.load(out)
+        self.assertEqual([c["id"] for c in playable["moth-parade-2"]["clips"]], [UUID_R2])
+        self.assertNotIn("moth-parade", playable)
+        self.assertEqual(summary["unmatchedReleaseKeys"], ["moth parade imposter"])
+
+    def test_releases_fall_back_to_first_track_and_track_url(self):
+        track = {"title": "T", "suno_url": f"https://suno.com/song/{UUID_R1}", "updated_at": "2026-12-01T00:00:00Z"}
+        rel = self.write_releases(
+            {
+                "Moth Parade": {"ep:2": track},  # no ep:1, no takes[]: use first track's suno_url
+                "Quill & Ember": {"ep:1": {"suno_url": "https://example.com/song/" + UUID_R2, "takes": []}},
+            }
+        )
+        _, out = self.run_build(releases=rel)
+        _, playable = self.load(out)
+        self.assertEqual([c["id"] for c in playable["moth-parade"]["clips"]], [UUID_R1])
+        self.assertEqual([c["id"] for c in playable["quill-ember"]["clips"]], [UUID_A2, UUID_A3])
+
+    def test_releases_respect_allowlist(self):
+        rel = self.write_releases({"Moth Parade": {"ep:1": self.release_track(UUID_R1, UUID_R2)}})
+        allow = self.tmp / "allow.txt"
+        allow.write_text(f"{UUID_R2}\n", encoding="utf-8")
+        _, out = self.run_build(releases=rel, allowlist=allow)
+        _, playable = self.load(out)
+        self.assertEqual([c["id"] for c in playable["moth-parade"]["clips"]], [UUID_R2])
+        allow.write_text(f"{UUID_H1}\n", encoding="utf-8")
+        _, out = self.run_build("out2", releases=rel, allowlist=allow)
+        _, playable = self.load(out)
+        self.assertNotIn("moth-parade", playable)
+
+    def test_releases_default_path_autoload_and_missing_fallback(self):
+        baseline, out0 = self.run_build("base")  # no releases file in the repo
+        self.assertEqual(baseline["eligibleReleaseRows"], 0)
+        (self.repo / "releases").mkdir()
+        self.write_releases(
+            {"Moth Parade": {"ep:1": self.release_track(UUID_R1)}}, self.repo / "releases" / "suno_releases.json"
+        )
+        summary, out = self.run_build("auto")
+        self.assertEqual(summary["eligibleReleaseRows"], 1)
+        self.assertIn("moth-parade", self.load(out)[1])
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            _, out2 = self.run_build("missing", releases=self.tmp / "nope.json")
+        self.assertIn("releases file not found", buf.getvalue())
+        self.assertNotIn("moth-parade", self.load(out2)[1])
+        self.assertEqual((out0 / "playable.js").read_bytes(), (out2 / "playable.js").read_bytes())
+
+    def test_releases_output_is_deterministic_and_malformed_file_is_ignored(self):
+        rel = self.write_releases({"Moth Parade": {"ep:1": self.release_track(UUID_R1, UUID_R2)}})
+        _, o1 = self.run_build("d1", releases=rel)
+        _, o2 = self.run_build("d2", releases=rel)
+        self.assertEqual((o1 / "playable.js").read_bytes(), (o2 / "playable.js").read_bytes())
+        bad = self.tmp / "bad.json"
+        bad.write_text("{not json", encoding="utf-8")
+        summary, _ = self.run_build("d3", releases=bad)
+        self.assertEqual(summary["eligibleReleaseRows"], 0)
+
+    def test_cli_releases_flag(self):
+        rel = self.write_releases({"Moth Parade": {"ep:1": self.release_track(UUID_R1)}})
+        out = self.tmp / "cli-rel"
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            code = bs.main(
+                ["--repo", str(self.repo), "--ledger", str(self.ledger), "--out-dir", str(out),
+                 "--releases", str(rel)]
+            )
+            bad = bs.main(["--repo", str(self.repo), "--releases", str(self.tmp / "nope.json")])
+        self.assertEqual(code, 0)
+        self.assertEqual(bad, 2)
+        self.assertIn("moth-parade", self.load(out)[1])
 
     # CLI -------------------------------------------------------------
     def test_cli_main_prints_summary_and_emits_json(self):

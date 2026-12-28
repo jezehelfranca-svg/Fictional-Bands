@@ -30,9 +30,14 @@ from pathlib import Path
 from typing import Any, Iterable
 
 DEFAULT_LEDGER = Path(r"D:\Applications\Genre-Fusion-Lab\output\automation-ledger.jsonl")
+DEFAULT_RELEASES_REL = Path("releases") / "suno_releases.json"
 
 UUID_RE = re.compile(
     r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE
+)
+SUNO_SONG_RE = re.compile(
+    r"https://suno\.com/song/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?![0-9a-z-])",
+    re.IGNORECASE,
 )
 
 # Single-word artist names that are also everyday words are never scrubbed.
@@ -602,6 +607,96 @@ def read_ledger(path: Path, allowlist: set[str] | None) -> tuple[list[dict[str, 
     return rows, stats
 
 
+def _release_clip_ids(track: dict[str, Any], allowlist: set[str] | None) -> list[str]:
+    """Lowercase Suno UUIDs from ``takes[]`` (fallback: the track's ``suno_url``), deduped in order."""
+    urls: list[Any] = []
+    takes = track.get("takes")
+    if isinstance(takes, list):
+        urls.extend(t.get("suno_url") for t in takes if isinstance(t, dict))
+    if not any(isinstance(u, str) and SUNO_SONG_RE.match(u.strip()) for u in urls):
+        urls.append(track.get("suno_url"))
+    ids: list[str] = []
+    for url in urls:
+        m = SUNO_SONG_RE.match(url.strip()) if isinstance(url, str) else None
+        if not m:
+            continue
+        cid = m.group(1).lower()
+        if allowlist is not None and cid not in allowlist:
+            continue
+        if cid not in ids:
+            ids.append(cid)
+    return ids
+
+
+def read_releases(path: Path, allowlist: set[str] | None) -> tuple[list[dict[str, Any]], dict[str, int]]:
+    """Return ledger-shaped rows from ``suno_releases.json`` (key = exact profile file name)."""
+    stats = {"skippedRows": 0}
+    rows: list[dict[str, Any]] = []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, json.JSONDecodeError) as exc:
+        warn(f"cannot read releases file {path}: {exc}")
+        return rows, stats
+    releases = data.get("releases") if isinstance(data, dict) else None
+    if not isinstance(releases, dict):
+        warn(f"releases file {path} has no 'releases' object; ignored")
+        return rows, stats
+    for lineno, (file_key, tracks) in enumerate(releases.items(), 1):
+        track = None
+        if isinstance(tracks, dict):
+            track = tracks.get("ep:1")
+            if not isinstance(track, dict):
+                track = next((t for t in tracks.values() if isinstance(t, dict)), None)
+        ids = _release_clip_ids(track, allowlist) if track else []
+        if not ids:
+            stats["skippedRows"] += 1
+            continue
+        stamp = track.get("updated_at") if isinstance(track.get("updated_at"), str) else None
+        title = track.get("title")
+        rows.append(
+            {
+                "line": lineno,
+                "timestamp": stamp,
+                "dt": parse_ts(stamp) or EPOCH,
+                "bandKey": norm_key(file_key),
+                "idKey": "",
+                "title": title if isinstance(title, str) else "",
+                "clipIds": ids,
+                "analysis": {},
+            }
+        )
+    return rows, stats
+
+
+def merge_releases(
+    profiles: list[dict[str, Any]],
+    best: dict[str, dict[str, Any]],
+    release_rows: list[dict[str, Any]],
+) -> tuple[dict[str, dict[str, Any]], list[str]]:
+    """Merge release rows into the matched ledger rows; return (merged, unmatched release keys).
+
+    Release keys match the exact profile file name only (never the bare band name).
+    A ledger row whose clips already cover the release clips is kept so its measured
+    analysis and timestamp survive; otherwise the release clips win and any per-clip
+    analysis found in the ledger row is reused.
+    """
+    by_file: dict[str, dict[str, Any]] = {}
+    for p in sorted(profiles, key=lambda x: x["file"]):
+        by_file.setdefault(norm_key(p["file"]), p)
+    merged = dict(best)
+    unmatched: list[str] = []
+    for rel in release_rows:
+        prof = by_file.get(rel["bandKey"])
+        if prof is None:
+            unmatched.append(rel["bandKey"])
+            continue
+        cur = merged.get(prof["id"])
+        if cur is not None and set(rel["clipIds"]) <= set(cur["clipIds"]):
+            continue
+        merged[prof["id"]] = {**rel, "analysis": dict(cur["analysis"]) if cur else {}}
+    return merged, sorted(set(unmatched))
+
+
 def _num(value: Any) -> int | float | None:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
@@ -695,6 +790,7 @@ def build(
     out_dir: Path,
     allowlist: Path | None = None,
     emit_json: bool = False,
+    releases: Path | None = None,
 ) -> dict[str, Any]:
     profiles, lower_counts = scan_profiles(repo)
     assign_ids(profiles)
@@ -711,6 +807,18 @@ def build(
     allowed = read_allowlist(allowlist) if allowlist else None
     rows, ledger_stats = read_ledger(ledger, allowed)
     best, unmatched = match_rows(profiles, rows)
+
+    if releases is None:
+        default_releases = repo / DEFAULT_RELEASES_REL
+        releases = default_releases if default_releases.is_file() else None
+    release_rows: list[dict[str, Any]] = []
+    unmatched_releases: list[str] = []
+    if releases is not None:
+        if releases.is_file():
+            release_rows, _ = read_releases(releases, allowed)
+            best, unmatched_releases = merge_releases(profiles, best, release_rows)
+        else:
+            print(f"note: releases file not found at {releases}; continuing without it")
 
     def clean(text: str) -> str:
         return scrubber.scrub(text)
@@ -795,6 +903,8 @@ def build(
             {r["bandKey"] or r["idKey"] for r in unmatched if r["bandKey"] or r["idKey"]}
         ),
         "eligibleLedgerRows": len(rows),
+        "eligibleReleaseRows": len(release_rows),
+        "unmatchedReleaseKeys": unmatched_releases,
         "skippedLedgerRows": ledger_stats["skippedRows"],
         "artistDenylistSize": scrubber.size,
         "catalogBytes": len(catalog_text.encode("utf-8")),
@@ -807,6 +917,12 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--repo", type=Path, default=repo_default, help="repository root")
     ap.add_argument("--ledger", type=Path, default=DEFAULT_LEDGER, help="automation ledger JSONL")
+    ap.add_argument(
+        "--releases",
+        type=Path,
+        default=None,
+        help="Suno releases JSON (default: <repo>/releases/suno_releases.json when present)",
+    )
     ap.add_argument("--out-dir", type=Path, default=None, help="output dir (default: <repo>/docs/data)")
     ap.add_argument("--allowlist", type=Path, default=None, help="file of allowed clip UUIDs, one per line")
     ap.add_argument("--emit-json", action="store_true", help="also write catalog.json")
@@ -819,15 +935,19 @@ def main(argv: list[str] | None = None) -> int:
     if args.allowlist is not None and not args.allowlist.is_file():
         print(f"error: allowlist file not found: {args.allowlist}", file=sys.stderr)
         return 2
+    if args.releases is not None and not args.releases.is_file():
+        print(f"error: releases file not found: {args.releases}", file=sys.stderr)
+        return 2
     out_dir = args.out_dir if args.out_dir is not None else repo / "docs" / "data"
 
-    summary = build(repo, args.ledger, out_dir, args.allowlist, args.emit_json)
+    summary = build(repo, args.ledger, out_dir, args.allowlist, args.emit_json, args.releases)
 
     print("Showcase build summary")
     print(f"  totalBands:          {summary['totalBands']}")
     print(f"  playableBands:       {summary['playableBands']}")
     print(f"  totalClips:          {summary['totalClips']}")
     print(f"  unmatchedLedgerRows: {summary['unmatchedLedgerRows']}")
+    print(f"  unmatchedReleaseKeys: {len(summary['unmatchedReleaseKeys'])}")
     if summary["unmatchedNames"]:
         shown = ", ".join(summary["unmatchedNames"][:10])
         more = len(summary["unmatchedNames"]) - 10
