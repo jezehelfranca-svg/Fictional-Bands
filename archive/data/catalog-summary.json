@@ -1,6 +1,6 @@
 {
   "meta": {
-    "catalogHash": "e8fd18248639c3bc",
+    "catalogHash": "b14dd4dae67b954e",
     "numChunks": 32,
     "totalBands": 2984,
     "uniqueGenres": 2921,
@@ -8,17 +8,38 @@
     "totalExpansionTracks": 5004,
     "totalTracks": 13956,
     "bandsWithExpansion": 834,
-    "bandsWithSuno": 309,
-    "bandsWithoutSuno": 2675,
-    "totalSunoTracks": 309,
-    "totalSunoTakes": 618,
-    "approvedSunoTracks": 0,
-    "embeddableSunoTracks": 309,
-    "embeddableSunoTakes": 618,
-    "bandsWithEmbeddableSuno": 309,
-    "bandsWithProducedStyle": 0,
-    "tracksWithProducedStyle": 0,
-    "topWorkingKeywords": [],
+    "bandsWithSuno": 418,
+    "bandsWithoutSuno": 2566,
+    "totalSunoTracks": 418,
+    "totalSunoTakes": 838,
+    "approvedSunoTracks": 1,
+    "embeddableSunoTracks": 418,
+    "embeddableSunoTakes": 838,
+    "bandsWithEmbeddableSuno": 418,
+    "bandsWithProducedStyle": 1,
+    "tracksWithProducedStyle": 1,
+    "topWorkingKeywords": [
+      [
+        "analog synths",
+        1
+      ],
+      [
+        "metallic reverb",
+        1
+      ],
+      [
+        "motorik pulse",
+        1
+      ],
+      [
+        "rebellious edge",
+        1
+      ],
+      [
+        "twangy country guitar",
+        1
+      ]
+    ],
     "totalBytes": 30335367,
     "totalWords": 4404556,
     "duplicateBandFiles": 120,
@@ -701,41 +722,41 @@
     "visualPrompt": 2983
   },
   "output": {
-    "indexJsBytes": 1562898,
+    "indexJsBytes": 1579350,
     "chunkSizesBytes": [
-      528817,
-      525773,
-      511809,
-      567453,
-      477833,
-      458173,
-      559573,
-      574457,
-      563309,
-      557797,
-      578250,
-      482854,
-      494150,
-      409314,
-      593018,
-      488342,
-      402298,
-      456670,
-      527486,
-      543430,
-      498870,
-      582774,
-      537246,
-      485982,
-      479546,
-      448518,
-      453670,
-      484106,
-      543514,
+      529961,
+      526961,
+      512373,
+      569289,
+      478761,
+      459305,
+      561041,
+      577461,
+      563521,
+      559197,
+      579830,
+      484078,
+      495254,
+      410066,
+      593806,
+      489074,
+      402650,
+      457094,
+      529490,
+      543966,
+      499818,
+      584442,
+      537890,
+      486534,
+      480738,
+      448866,
+      455234,
+      484470,
+      543882,
       468678,
-      545226,
-      540582
+      545926,
+      541486
     ],
-    "totalChunkBytes": 16369518
+    "totalChunkBytes": 16401142
   }
 }
